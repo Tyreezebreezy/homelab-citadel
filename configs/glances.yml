@@ -1,0 +1,13 @@
+services:
+  glances:
+    image: nicolargo/glances:latest
+    container_name: glances
+    restart: unless-stopped
+    pid: host
+    network_mode: bridge
+    ports:
+      - '8089:61208'
+    environment:
+      - GLANCES_OPT=${GLANCES_OPT}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro

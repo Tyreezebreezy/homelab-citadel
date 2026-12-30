@@ -1,0 +1,13 @@
+services:
+  gitea:
+    image: gitea/gitea:1.26.1
+    container_name: gitea
+    restart: unless-stopped
+    ports:
+      - "3002:3000"
+      - "222:22"
+    volumes:
+      - /srv/forge/gitea/data:/data
+    environment:
+      - USER_UID=${USER_UID}
+      - USER_GID=${USER_GID}

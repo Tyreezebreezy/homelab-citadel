@@ -1,0 +1,69 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:latest
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./uptime-kuma:/app/data
+  dozzle:
+    image: amir20/dozzle:latest
+    container_name: dozzle
+    restart: unless-stopped
+    ports:
+      - "8085:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+  diun:
+    image: crazymax/diun:latest
+    container_name: diun
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./diun/data:/data
+    environment:
+      - TZ=America/New_York
+      - LOG_LEVEL=${LOG_LEVEL}
+      - DIUN_WATCH_WORKERS=${DIUN_WATCH_WORKERS}
+      - DIUN_WATCH_SCHEDULE=${DIUN_WATCH_SCHEDULE}
+      - DIUN_PROVIDERS_DOCKER=${DIUN_PROVIDERS_DOCKER}
+      - DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT=${DIUN_PROVIDERS_DOCKER_WATCHBYDEFAULT}
+      - DIUN_NOTIF_NTFY_ENDPOINT=${DIUN_NOTIF_NTFY_ENDPOINT}
+      - DIUN_NOTIF_NTFY_TOPIC=${DIUN_NOTIF_NTFY_TOPIC}
+      - DIUN_NOTIF_NTFY_PRIORITY=${DIUN_NOTIF_NTFY_PRIORITY}
+  miniflux-db:
+    image: postgres:15-alpine
+    container_name: miniflux-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${MF_DB_PASSWORD}
+    volumes:
+      - ./miniflux/pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U miniflux"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+  miniflux:
+    image: miniflux/miniflux:latest
+    container_name: miniflux
+    restart: unless-stopped
+    depends_on:
+      - miniflux-db
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - RUN_MIGRATIONS=${RUN_MIGRATIONS}
+      - CREATE_ADMIN=${CREATE_ADMIN}
+      - ADMIN_USERNAME=${MF_ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${MF_ADMIN_PASSWORD}
+      - BASE_URL=${BASE_URL}
+    ports:
+      - "8091:8080"
+    healthcheck:
+      test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
+      interval: 30s
+      timeout: 10s
+      retries: 5

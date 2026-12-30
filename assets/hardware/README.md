@@ -1,0 +1,3 @@
+# Hardware photos
+
+None yet.

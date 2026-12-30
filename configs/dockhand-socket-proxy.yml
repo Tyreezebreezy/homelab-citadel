@@ -1,0 +1,48 @@
+services:
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: dockhand-socket-proxy
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      CONTAINERS: ${CONTAINERS}
+      IMAGES: ${IMAGES}
+      INFO: ${INFO}
+      PING: ${PING}
+      VERSION: ${VERSION}
+      EVENTS: ${EVENTS}
+      ALLOW_START: ${ALLOW_START}
+      ALLOW_STOP: ${ALLOW_STOP}
+      ALLOW_RESTARTS: ${ALLOW_RESTARTS}
+      POST: ${POST}
+      EXEC: ${EXEC}
+      NETWORKS: ${NETWORKS}
+      VOLUMES: ${VOLUMES}
+      BUILD: ${BUILD}
+      COMMIT: ${COMMIT}
+      SWARM: ${SWARM}
+      SYSTEM: ${SYSTEM}
+      SECRETS: ${SECRETS}
+      NODES: ${NODES}
+      SERVICES: ${SERVICES}
+      TASKS: ${TASKS}
+      SESSION: ${SESSION}
+      AUTH: ${AUTH}
+      PLUGINS: ${PLUGINS}
+      CONFIGS: ${CONFIGS}
+      DISTRIBUTION: ${DISTRIBUTION}
+  dockhand:
+    image: fnsys/dockhand:latest
+    container_name: dockhand
+    restart: unless-stopped
+    depends_on:
+      - docker-socket-proxy
+    environment:
+      DOCKER_HOST: ${DOCKER_HOST}
+    ports:
+      - "9001:3000"
+    volumes:
+      - dockhand_data:/app/data
+volumes:
+  dockhand_data:

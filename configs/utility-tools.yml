@@ -1,0 +1,27 @@
+services:
+  it-tools:
+    image: corentinth/it-tools:latest
+    container_name: it-tools
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+  convert-to-it:
+    image: ghcr.io/p2r3/convert:latest
+    container_name: convert-to-it
+    restart: unless-stopped
+    ports:
+      - "8084:80"
+  metube:
+    image: ghcr.io/alexta69/metube
+    container_name: metube
+    restart: unless-stopped
+    ports:
+      - "8086:8081"
+    volumes:
+      - /mnt/8tb/metube-downloads:/downloads

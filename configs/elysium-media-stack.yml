@@ -1,0 +1,203 @@
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:12.4ubu2604-ls61
+    container_name: jellyfin
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/jellyfin:/config
+      - /mnt/8tb/media:/data
+      - /mnt/8tb/media/movies:/movies
+      - /mnt/8tb/media/shows:/shows
+      - /mnt/8tb/media/intros:/media/intros
+      - /opt/homelab/media-stack/jellyfin-init.d:/custom-cont-init.d:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "44"
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls170
+    container_name: prowlarr
+    restart: unless-stopped
+    ports:
+      - "9696:9696"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/prowlarr:/config
+  radarr:
+    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls329
+    container_name: radarr
+    restart: unless-stopped
+    ports:
+      - "7878:7878"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/radarr:/config
+      - /mnt/8tb/media:/data
+      - /mnt/8tb/media/movies:/movies
+      - /mnt/8tb/media/downloads:/downloads
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls7
+    container_name: sonarr
+    restart: unless-stopped
+    ports:
+      - "8989:8989"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/sonarr:/config
+      - /mnt/8tb/media:/data
+      - /mnt/8tb/media/shows:/shows
+      - /mnt/8tb/media/downloads:/downloads
+  jellyseerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    container_name: jellyseerr
+    init: true
+    restart: unless-stopped
+    ports:
+      - "5055:5055"
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL}
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/jellyseerr:/app/config
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    env_file:
+      - /opt/homelab/media-stack/gluetun.env
+    ports:
+      - "8090:8080"   # qBittorrent Web UI
+    volumes:
+      - /mnt/8tb/media/config/gluetun:/gluetun
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.0.4
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+      - WEBUI_PORT=8080
+    volumes:
+      - /mnt/8tb/media/config/qbittorrent:/config
+      - /mnt/8tb/media:/data
+  tdarr:
+    image: ghcr.io/haveagitgat/tdarr:latest
+    container_name: tdarr
+    restart: "no"
+    profiles:
+      - scheduled
+    ports:
+      - "8265:8265"
+      - "8266:8266"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+      - serverIP=0.0.0.0
+      - serverPort=8266
+      - webUIPort=8265
+      - internalNode=true
+      - inContainer=true
+    volumes:
+      - /mnt/8tb/media/config/tdarr:/app/configs
+      - /mnt/8tb/media/config/tdarr/server:/app/server
+      - /mnt/8tb/media:/media
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "44"
+  maintainerr:
+    image: ghcr.io/maintainerr/maintainerr:3.33.0
+    container_name: maintainerr
+    user: "1000:1000"
+    volumes:
+      - /data/config/maintainerr:/opt/data
+    environment:
+      - TZ=America/New_York
+    ports:
+      - "6246:6246"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/opt/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:version-v1.6.2
+    container_name: bazarr
+    restart: unless-stopped
+    ports:
+      - "6767:6767"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /mnt/8tb/media/config/bazarr:/config
+      - /mnt/8tb/media:/data
+  unpackerr:
+    image: golift/unpackerr:latest
+    container_name: unpackerr
+    restart: unless-stopped
+    user: "1000:1000"
+    env_file:
+      - /opt/homelab/media-stack/unpackerr.env
+    volumes:
+      - /mnt/8tb/media/downloads:/downloads
+      - /mnt/8tb/media/downloads:/data/downloads
+      - /mnt/8tb/media/config/unpackerr:/config
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:8
+    container_name: recyclarr
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      - TZ=America/New_York
+      - RECYCLARR_CREATE_CONFIG=${RECYCLARR_CREATE_CONFIG}
+    volumes:
+      - /mnt/8tb/media/config/recyclarr:/config
+  makemkv:
+    image: jlesage/makemkv:latest
+    container_name: makemkv
+    restart: unless-stopped
+    ports:
+      - "5800:5800"
+    environment:
+      - USER_ID=${USER_ID}
+      - GROUP_ID=${GROUP_ID}
+      - SUP_GROUP_IDS=${SUP_GROUP_IDS}
+      - TZ=America/New_York
+      - MAKEMKV_KEY=${MAKEMKV_KEY}
+      - AUTO_DISC_RIPPER=${AUTO_DISC_RIPPER}
+    volumes:
+      - /mnt/8tb/media/config/makemkv:/config:rw
+      - /mnt/8tb/media:/storage:ro
+      - /mnt/8tb/media/rips-staging:/output:rw
+    devices:
+      - /dev/sr0:/dev/sr0
+      - /dev/sg1:/dev/sg1

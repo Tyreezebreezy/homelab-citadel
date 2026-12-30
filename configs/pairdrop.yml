@@ -1,0 +1,7 @@
+services:
+  pairdrop:
+    image: linuxserver/pairdrop:latest
+    container_name: pairdrop
+    restart: unless-stopped
+    ports:
+      - '8088:3000'
